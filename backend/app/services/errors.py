@@ -37,6 +37,7 @@ ErrorCode = Literal[
     "pip_busy",
     "pip_down",
     "drawing_unavailable",
+    "daily_limit_reached",
     # Requests the app should never send
     "invalid_input",
     "request_too_large",
@@ -58,3 +59,7 @@ class NotFoundError(AppError):
 
 class ConflictError(AppError):
     """The request can't happen in the current state, for example a finished session."""
+
+
+class LimitReachedError(AppError):
+    """The user has used up an allowance, for example a learner's sessions for the day."""

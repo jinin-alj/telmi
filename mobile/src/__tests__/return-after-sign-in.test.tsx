@@ -5,7 +5,7 @@ import { Text } from 'react-native';
 import type { AuthStatus } from '@/auth/auth-context';
 import RootLayout from '@/app/_layout';
 
-type MockAuth = { status: AuthStatus; user: { role: 'student' | 'teacher' } | null };
+type MockAuth = { status: AuthStatus; user: { role: 'student' | 'teacher' | 'learner' } | null };
 
 // Lets each test move the app from loading to signed out to signed in
 const mockAuthControl: { setAuth: ((auth: MockAuth) => void) | null } = { setAuth: null };
@@ -31,6 +31,7 @@ function Page({ name }: { name: string }) {
 const ROUTES = {
   _layout: RootLayout,
   index: () => <Page name="Home" />,
+  welcome: () => <Page name="Welcome page" />,
   'sign-in': () => <Page name="Sign in page" />,
   'sign-up': () => <Page name="Sign up page" />,
   'classroom/[classroomId]': () => <Page name="Class page" />,
@@ -48,7 +49,7 @@ async function changeAuth(auth: MockAuth) {
 it('returns to the page that was opened before signing in', async () => {
   await renderRouter(ROUTES, { initialUrl: '/classroom/abc' });
   await changeAuth({ status: 'signedOut', user: null });
-  expect(screen.getByText('Sign in page')).toBeTruthy();
+  expect(screen.getByText('Welcome page')).toBeTruthy();
 
   await changeAuth({ status: 'signedIn', user: { role: 'teacher' } });
 
@@ -62,5 +63,15 @@ it('goes home after signing in from the sign-in page itself', async () => {
 
   await changeAuth({ status: 'signedIn', user: { role: 'student' } });
 
+  expect(screen.getByText('Home')).toBeTruthy();
+});
+
+it('lets learners open their sessions, but not class dashboards', async () => {
+  await renderRouter(ROUTES, { initialUrl: '/session/abc' });
+  await changeAuth({ status: 'signedIn', user: { role: 'learner' } });
+  expect(screen.getByText('Session page')).toBeTruthy();
+
+  await renderRouter(ROUTES, { initialUrl: '/classroom/abc' });
+  await changeAuth({ status: 'signedIn', user: { role: 'learner' } });
   expect(screen.getByText('Home')).toBeTruthy();
 });

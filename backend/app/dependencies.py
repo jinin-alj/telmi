@@ -65,8 +65,24 @@ def require_student(current_user: CurrentUser) -> User:
     return current_user
 
 
+def require_material_author(current_user: CurrentUser) -> User:
+    """Allow teachers, and learners adding their own material."""
+    if current_user.role not in (UserRole.TEACHER, UserRole.LEARNER):
+        raise ApiError(status.HTTP_403_FORBIDDEN, "teachers_only", "Teachers only")
+    return current_user
+
+
+def require_studying_user(current_user: CurrentUser) -> User:
+    """Allow students, and learners explaining their own material."""
+    if current_user.role not in (UserRole.STUDENT, UserRole.LEARNER):
+        raise ApiError(status.HTTP_403_FORBIDDEN, "students_only", "Students only")
+    return current_user
+
+
 TeacherUser = Annotated[User, Depends(require_teacher)]
 StudentUser = Annotated[User, Depends(require_student)]
+AuthorUser = Annotated[User, Depends(require_material_author)]
+StudyingUser = Annotated[User, Depends(require_studying_user)]
 
 
 # Pip says one to three sentences; the cap also covers the model's short hidden reasoning

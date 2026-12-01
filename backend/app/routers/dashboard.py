@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, status
 
 from app.api_errors import api_error_for
-from app.dependencies import AppSettings, DbSession, StudentUser, TeacherUser
+from app.dependencies import AppSettings, DbSession, StudyingUser, TeacherUser
 from app.schemas.dashboard import ClassroomDashboard, StudentProgress
 from app.services import dashboard
 from app.services.errors import NotFoundError
@@ -23,6 +23,6 @@ def read_classroom_dashboard(
 
 
 @router.get("/progress/me")
-def read_my_progress(db: DbSession, student: StudentUser) -> StudentProgress:
+def read_my_progress(db: DbSession, student: StudyingUser) -> StudentProgress:
     """The student's own progress and mascot."""
     return dashboard.build_student_progress(db, student)

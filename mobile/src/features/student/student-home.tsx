@@ -1,8 +1,8 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { getMyProgress, startSession } from '@/api/study';
+import { getMyProgress } from '@/api/study';
 import type { StudentProgress, User } from '@/api/types';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -14,9 +14,10 @@ import { Loading } from '@/components/loading';
 import { Screen } from '@/components/screen';
 import { JoinClassForm } from '@/features/student/join-class-form';
 import { UnitRow } from '@/features/student/unit-row';
+import { useStartSession } from '@/features/student/use-start-session';
 import { useIsWide } from '@/hooks/use-is-wide';
 import { errorText } from '@/i18n/error-text';
-import { useLanguage, useTexts } from '@/i18n/language-context';
+import { useTexts } from '@/i18n/language-context';
 import { colors, spacing, textStyles } from '@/theme';
 
 type StudentHomeProps = {
@@ -28,12 +29,9 @@ type StudentHomeProps = {
 export function StudentHome({ user, onSignOut }: StudentHomeProps) {
   const isWide = useIsWide();
   const texts = useTexts();
-  const { language } = useLanguage();
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [startingUnitId, setStartingUnitId] = useState<string | null>(null);
-  // A ref rather than state, so a second tap in the same moment already sees it
-  const startingSession = useRef(false);
+  const { startingUnitId, start } = useStartSession(setErrorMessage);
 
   const loadProgress = useCallback(() => {
     getMyProgress()
@@ -48,24 +46,6 @@ export function StudentHome({ user, onSignOut }: StudentHomeProps) {
 
   // Reload when returning from a session so Pip and last results are up to date
   useFocusEffect(loadProgress);
-
-  async function handleStart(unitId: string) {
-    // One session at a time; a second tap would open two screens
-    if (startingSession.current) {
-      return;
-    }
-    startingSession.current = true;
-    setStartingUnitId(unitId);
-    try {
-      const session = await startSession(unitId, language);
-      router.push({ pathname: '/session/[sessionId]', params: { sessionId: session.id } });
-    } catch (error) {
-      setErrorMessage(errorText(error, texts, texts.studentHome.startFailed));
-    } finally {
-      startingSession.current = false;
-      setStartingUnitId(null);
-    }
-  }
 
   return (
     <Screen width="wide" topBar>
@@ -111,7 +91,7 @@ export function StudentHome({ user, onSignOut }: StudentHomeProps) {
                           unit={unit}
                           starting={startingUnitId === unit.unit_id}
                           disabled={startingUnitId !== null}
-                          onStart={() => handleStart(unit.unit_id)}
+                          onStart={() => start(unit.unit_id)}
                         />
                       ))}
                     </View>

@@ -26,11 +26,28 @@ type AddUnitFormProps = {
   classroomId: string;
   onAdded: () => void;
   onCancel: () => void;
+  // A learner adding their own material, so the words speak to them rather than about students
+  forSelf?: boolean;
 };
 
 /** Add a topic and the material students will be checked against. */
-export function AddUnitForm({ classroomId, onAdded, onCancel }: AddUnitFormProps) {
+export function AddUnitForm({ classroomId, onAdded, onCancel, forSelf = false }: AddUnitFormProps) {
   const texts = useTexts();
+  const wording = forSelf
+    ? {
+        heading: texts.addUnit.ownHeading,
+        title: texts.addUnit.ownTitle,
+        materialHint: texts.addUnit.ownMaterialHint,
+        added: texts.addUnit.ownAdded,
+        saveFailed: texts.addUnit.ownSaveFailed,
+      }
+    : {
+        heading: texts.addUnit.heading,
+        title: texts.addUnit.title,
+        materialHint: texts.addUnit.materialHint,
+        added: texts.addUnit.added,
+        saveFailed: texts.addUnit.saveFailed,
+      };
   const [title, setTitle] = useState('');
   const [material, setMaterial] = useState('');
   const [titleError, setTitleError] = useState<string | null>(null);
@@ -73,7 +90,9 @@ export function AddUnitForm({ classroomId, onAdded, onCancel }: AddUnitFormProps
         outcomes.push({ fileName: asset.name, read: false, error: message });
       }
     }
-    setUploadNotice(describeUploads(outcomes, texts.addUnit));
+    setUploadNotice(
+      describeUploads(outcomes, { added: wording.added, truncated: texts.addUnit.truncated }),
+    );
     setFormError(describeUploadErrors(outcomes));
     setMaterialError(null);
     setUploading(false);
@@ -94,7 +113,7 @@ export function AddUnitForm({ classroomId, onAdded, onCancel }: AddUnitFormProps
       await addUnit(classroomId, title.trim(), material.trim());
       onAdded();
     } catch (error) {
-      setFormError(errorText(error, texts, texts.addUnit.saveFailed));
+      setFormError(errorText(error, texts, wording.saveFailed));
       setSaving(false);
     }
   }
@@ -102,14 +121,9 @@ export function AddUnitForm({ classroomId, onAdded, onCancel }: AddUnitFormProps
   return (
     <View style={styles.container}>
       <Text accessibilityRole="header" style={styles.heading}>
-        {texts.addUnit.heading}
+        {wording.heading}
       </Text>
-      <TextField
-        label={texts.addUnit.title}
-        error={titleError}
-        value={title}
-        onChangeText={setTitle}
-      />
+      <TextField label={wording.title} error={titleError} value={title} onChangeText={setTitle} />
       <Button
         label={texts.addUnit.upload}
         variant="secondary"
@@ -125,7 +139,7 @@ export function AddUnitForm({ classroomId, onAdded, onCancel }: AddUnitFormProps
       ) : null}
       <TextField
         label={texts.addUnit.material}
-        hint={texts.addUnit.materialHint(material.trim().length, MATERIAL_MAX_LENGTH)}
+        hint={wording.materialHint(material.trim().length, MATERIAL_MAX_LENGTH)}
         error={materialError}
         value={material}
         onChangeText={setMaterial}

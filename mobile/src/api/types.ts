@@ -1,6 +1,7 @@
 // Shapes returned by the backend; keep in sync with backend/app/schemas
 
-export type UserRole = 'student' | 'teacher';
+// Learners study on their own: they add their own material and explain it, with no class
+export type UserRole = 'student' | 'teacher' | 'learner';
 
 export type User = {
   id: string;
@@ -21,6 +22,8 @@ export type RegisterForm = {
   display_name: string;
   password: string;
   role: UserRole;
+  // Required, and true, for learner accounts
+  confirmed_adult?: boolean;
 };
 
 export type Classroom = {

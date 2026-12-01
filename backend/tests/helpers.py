@@ -33,6 +33,8 @@ def sign_up_as(client: TestClient, username: str, role: str) -> dict[str, str]:
             "display_name": username,
             "password": TEST_PASSWORD,
             "role": role,
+            # Learner accounts are for adults only
+            "confirmed_adult": role == "learner",
         },
     )
     assert response.status_code == 201

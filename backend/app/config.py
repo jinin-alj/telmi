@@ -71,6 +71,8 @@ class Settings(BaseSettings):
     max_student_characters: int = Field(default=6000, gt=0)
     # Each drawing read costs AI tokens, so one session can't be used as a free scanner
     max_drawing_reads: int = Field(default=20, gt=0)
+    # Learners share the free AI tier with every school, so one exam rush can't use it all up
+    learner_daily_sessions: int = Field(default=10, gt=0)
 
     @field_validator("database_url")
     @classmethod

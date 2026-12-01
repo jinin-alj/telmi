@@ -3,10 +3,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { ApiError } from '@/api/client';
 import SignInScreen from '@/app/sign-in';
 import SignUpScreen from '@/app/sign-up';
+import WelcomeScreen from '@/app/welcome';
 import { useAuth } from '@/auth/auth-context';
 import { es } from '@/i18n/es';
 import { LanguageProvider } from '@/i18n/language-context';
 import { loadLanguage } from '@/i18n/language-storage';
+import { router, useLocalSearchParams } from 'expo-router';
 
 jest.mock('@/auth/auth-context');
 jest.mock('@/i18n/language-storage');
@@ -17,6 +19,8 @@ jest.mock('expo-router', () => {
   const { Text: NativeText } = jest.requireActual('react-native');
   return {
     Link: ({ children }: { children: string }) => createElement(NativeText, null, children),
+    router: { push: jest.fn() },
+    useLocalSearchParams: jest.fn(),
   };
 });
 
@@ -26,6 +30,7 @@ const signUp = jest.fn();
 
 beforeEach(() => {
   jest.resetAllMocks();
+  jest.mocked(useLocalSearchParams).mockReturnValue({});
   mockedUseAuth.mockReturnValue({
     status: 'signedOut',
     user: null,
@@ -86,6 +91,69 @@ describe('SignUpScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
 
     await waitFor(() => expect(screen.getByText('That username is already taken')).toBeTruthy());
+  });
+});
+
+describe('WelcomeScreen', () => {
+  it('offers studying on your own and the school app', async () => {
+    await render(<WelcomeScreen />);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Start studying on my own' }));
+    expect(router.push).toHaveBeenLastCalledWith({
+      pathname: '/sign-up',
+      params: { role: 'learner' },
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with my school' }));
+    expect(router.push).toHaveBeenLastCalledWith('/sign-up');
+  });
+});
+
+describe('SignUpScreen for studying on your own', () => {
+  beforeEach(() => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ role: 'learner' });
+  });
+
+  async function fillIn() {
+    await fireEvent.changeText(screen.getByLabelText('Username'), 'uni_maria');
+    await fireEvent.changeText(screen.getByLabelText('Nickname'), 'Maria');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'long-enough');
+  }
+
+  it('has no school roles to pick', async () => {
+    await render(<SignUpScreen />);
+
+    expect(screen.getByRole('header', { name: 'Create your study account' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: "I'm a teacher" })).toBeNull();
+  });
+
+  it('needs the 18 or older box ticked', async () => {
+    await render(<SignUpScreen />);
+
+    await fillIn();
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(screen.getByText(/for people aged 18 or over/)).toBeTruthy();
+    expect(signUp).not.toHaveBeenCalled();
+  });
+
+  it('signs up as a learner once the box is ticked', async () => {
+    signUp.mockResolvedValue(undefined);
+    await render(<SignUpScreen />);
+
+    await fillIn();
+    await fireEvent.press(screen.getByRole('checkbox', { name: "I'm 18 or older" }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+
+    await waitFor(() =>
+      expect(signUp).toHaveBeenCalledWith({
+        username: 'uni_maria',
+        display_name: 'Maria',
+        password: 'long-enough',
+        role: 'learner',
+        confirmed_adult: true,
+      }),
+    );
   });
 });
 

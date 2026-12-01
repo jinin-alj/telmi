@@ -120,6 +120,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/** Whether the signed-in person studies on their own; false outside AuthProvider, as when signed out. */
+export function useIsLearner(): boolean {
+  return useContext(AuthContext)?.user?.role === 'learner';
+}
+
 /** Read the current session; must be used inside AuthProvider. */
 export function useAuth(): AuthContextValue {
   const value = useContext(AuthContext);

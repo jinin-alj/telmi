@@ -124,7 +124,7 @@ The PWA files are `mobile/public/manifest.json`, the icons, and the manifest lin
 ### Accounts and sign-in
 
 - Accounts use a **username and a nickname only**: no email or real name, to keep data on minors minimal.
-- Roles are `student` and `teacher`.
+- Roles are `student`, `teacher` and `learner` (someone 18 or over studying on their own, see "Studying on your own" below). Signing up as a learner needs `confirmed_adult: true`; nothing about age is stored.
 - Passwords are hashed with Argon2id. Failed logins give the same error and take the same time whether or not the username exists, so usernames can't be probed.
 - Sign-in returns a short-lived **access token** (30 min), sent as `Authorization: Bearer <token>`, and a **refresh token** (30 days) used only at `/auth/refresh`. Both are signed JWTs. Access tokens are checked by signature alone, so most requests need no database lookup.
 - **Refresh tokens work once.** Each one is stored (`refresh_tokens` table, `app/services/refresh_tokens.py`), and every refresh swaps it for a new one in the same "family". If an old one comes back more than 30 seconds after it was swapped, someone holds a copy, so the whole family is revoked and every device in that sign-in must sign in again. Within 30 seconds a repeat is allowed, because two browser tabs share one saved token and may refresh together.
@@ -133,7 +133,7 @@ The PWA files are `mobile/public/manifest.json`, the icons, and the manifest lin
 
 | Method | Path | What it does |
 | --- | --- | --- |
-| `POST` | `/auth/register` | Create an account (`username`, `display_name`, `password`, `role`) and sign in |
+| `POST` | `/auth/register` | Create an account (`username`, `display_name`, `password`, `role`, and `confirmed_adult` for learners) and sign in |
 | `POST` | `/auth/login` | Sign in with `username` and `password` |
 | `POST` | `/auth/refresh` | Trade a refresh token for a new token pair; each refresh token works once |
 | `POST` | `/auth/logout` | Revoke this sign-in's refresh tokens (204, also for unknown tokens) |
@@ -161,20 +161,20 @@ Sessions are capped at **15 minutes, 8 student turns and 6,000 characters of exp
 
 | Method | Path | Who | What it does |
 | --- | --- | --- | --- |
-| `POST` | `/classrooms` | teacher | Create a class |
-| `GET` | `/classrooms` | both | Classes you own or joined |
-| `POST` | `/classrooms/join` | student | Join with a code |
-| `POST` | `/classrooms/{id}/material-text` | owner teacher | Read the text from an uploaded file (saves nothing) |
-| `POST` | `/classrooms/{id}/units` | teacher | Add a unit with material |
+| `POST` | `/classrooms` | teacher, learner | Create a class (a learner's is their own subject) |
+| `GET` | `/classrooms` | all | Classes you own or are in |
+| `POST` | `/classrooms/join` | student | Join a teacher's class with a code |
+| `POST` | `/classrooms/{id}/material-text` | owner | Read the text from an uploaded file (saves nothing) |
+| `POST` | `/classrooms/{id}/units` | owner | Add a unit with material |
 | `GET` | `/classrooms/{id}/units` | members | List units (no material) |
-| `POST` | `/sessions` | student | Start a session on a unit |
-| `GET` | `/sessions/{id}` | student | Conversation and feedback |
-| `POST` | `/sessions/{id}/turns` | student | Send what you said (`text`, and `input_mode`: `talk`, `type` or `draw`), get the buddy's reply |
-| `POST` | `/sessions/{id}/finish` | student | Get the gap map, question and next step |
-| `POST` | `/sessions/{id}/application-answer` | student | Answer the question, get it graded |
-| `POST` | `/sessions/{id}/drawing-text` | student | Read a scratchpad drawing into text (saves nothing) |
+| `POST` | `/sessions` | student, learner | Start a session on a unit (learners: at most `LEARNER_DAILY_SESSIONS` a day, then 429) |
+| `GET` | `/sessions/{id}` | student, learner | Conversation and feedback |
+| `POST` | `/sessions/{id}/turns` | student, learner | Send what you said (`text`, and `input_mode`: `talk`, `type` or `draw`), get the buddy's reply |
+| `POST` | `/sessions/{id}/finish` | student, learner | Get the gap map, question and next step |
+| `POST` | `/sessions/{id}/application-answer` | student, learner | Answer the question, get it graded |
+| `POST` | `/sessions/{id}/drawing-text` | student, learner | Read a scratchpad drawing into text (saves nothing) |
 | `GET` | `/classrooms/{id}/dashboard` | owner teacher | Class and per-student results |
-| `GET` | `/progress/me` | student | Own progress and mascot |
+| `GET` | `/progress/me` | student, learner | Own progress and mascot |
 
 ### Uploading material
 
@@ -297,6 +297,16 @@ It shares `AI_BASE_URL` and `AI_API_KEY` with Pip and the checker, so on Groq's 
   - "Explain it again"
 - **Speech layer** (`speech/`): screens never use the speech libraries directly. `use-speech-to-text.ts` wraps `expo-speech-recognition`, `text-to-speech.ts` wraps `expo-speech`, and `transcript.ts` holds the pure rule for joining phrases. `speech-module.ts` loads the recognition library **only if its native code is in the build**. Loading it without that code crashes the app, so builds without it (like Expo Go) get typing instead.
 
+### Studying on your own
+
+For university students and other adults who want to practise before exams, with no school, class or join code. The first page (`app/welcome.tsx`) asks how you'll use Telmi: **"I'm studying on my own"** leads to learner sign-up, and **"I'm with a school"** leads to the school sign-up, which is unchanged. Sign-in is the same page for everyone.
+
+- **Learner accounts** (`role: learner`) are for people aged 18 or over. Sign-up shows an "I'm 18 or older" box, and the API refuses a learner sign-up without it. Under-18s are pointed to their school.
+- **No new tables.** A learner's subject is a class they own *and* are the only member of, so the teacher code (adding units, uploading files) and the student code (sessions, scratchpad, grading, progress) work for them unchanged (`create_classroom` in `services/classrooms.py`). Its join code can't be used: `/classrooms/join` only finds teachers' classes. Learners can't join classes or open class dashboards.
+- **Home** (`features/learner/learner-home.tsx`): Pip's card, each subject with its topics ("Explain …", last result and next step), "Add a topic to …" (the same form as teachers, worded for the learner, with file upload), and an "Add a subject" form. Session and results screens are the student ones, with "my subjects" instead of "my classes".
+- **Daily limit.** Learners share the free AI tier with every school, so one exam rush can't use it all up: each learner can start `LEARNER_DAILY_SESSIONS` (default 10) sessions in any 24 hours, then gets 429 `daily_limit_reached` ("That's all your sessions for today"). School students have no daily limit.
+- The pilot report counts new learner accounts alongside students and teachers.
+
 ### Teacher experience
 
 - **Home** (`features/teacher/teacher-home.tsx`): the teacher's classes, each with its join code in large spaced letters, and a "Create a class" form. Creating a class opens it straight away.
@@ -305,7 +315,7 @@ It shares `AI_BASE_URL` and `AI_API_KEY` with Pip and the checker, so on Groq's 
   - a reminder that results come from AI and are not grades
   - **Units:** each card shows how many students explained it and the average share of key ideas, plus how many sessions ran out of time unfinished (these are graded the next time the student opens them). "Show key ideas" lists each idea with a bar ("3 of 8 students explained this"), its common mistakes, and up to three anonymous examples. "Add a unit" opens a form for a title and the teacher's material, with a live character count (50–12,000). "Upload a file" adds the text of one or more files to the box for the teacher to check before saving; saving waits until uploads finish.
   - **Students:** listed by name, never ranked. Each shows their latest result per unit ("4 of 6 key ideas") and the ideas still to explain.
-- **Role guards:** `_layout.tsx` nests `Stack.Protected`, so only students reach `session/[sessionId]` and only teachers reach `classroom/[classroomId]`. The API enforces the same rules; the guards just keep people off screens they can't use.
+- **Role guards:** `_layout.tsx` nests `Stack.Protected`, so only students and learners reach `session/[sessionId]` and only teachers reach `classroom/[classroomId]`. Signed-out people land on `welcome`. The API enforces the same rules; the guards just keep people off screens they can't use.
 
 > **PRIVACY: on the web, Chrome sends the audio to Google's servers to recognise it; Safari uses Apple's.** Telmi never receives or stores audio, but the browser vendor does process it. That is a GDPR consideration for minors: tell schools and families, and prefer on-device recognition in the native apps (the `requiresOnDeviceRecognition` option) before launch.
 
@@ -341,6 +351,8 @@ To point the app at another backend, set `EXPO_PUBLIC_API_URL` (default `http://
 - **No password reset**, because accounts have no email. A teacher-led reset is a possible follow-up.
 - **Access tokens can't be revoked early.** After sign-out or a detected theft, an access token already handed out keeps working for up to 30 minutes. Refresh tokens stop at once.
 - Anyone can sign up as a teacher. Teachers only see classes that students choose to join.
+- **The 18+ check for learners is a ticked box, not a verified age.** It keeps the learner path aimed at adults, but someone younger can still tick it. Learner accounts keep the same minimal data as everyone else (no email or real name).
+- **The learner daily limit can be passed by one session** when two starts arrive at the same moment, since the count isn't locked. That's harmless for a budget guard.
 - **The scratchpad hasn't been tried on a phone or tablet yet**, only in a desktop browser and in tests. Check touch drawing and that the page doesn't scroll while drawing. Screen-reader users are better served by typing, which stays available.
 - **The scratchpad's default model is a Groq Preview model** (checked November 2026). Groq says Preview models are for evaluation and can be discontinued at short notice, and it had no Production vision model at the time. Fine for demos; if it's withdrawn, students see "try again, or type instead" until `AI_VISION_MODEL` is switched (see "Switching the vision model"). On a paid Groq plan it costs about $0.001 per drawing read.
 - **Scratchpad reading accuracy is unmeasured.** One check with an unbalanced equation was copied correctly without being fixed, but test it on a set of team-made drawings before relying on it.

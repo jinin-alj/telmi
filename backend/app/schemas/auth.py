@@ -1,6 +1,6 @@
 import uuid
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.models import UserRole
 
@@ -15,6 +15,8 @@ class RegisterRequest(BaseModel):
     # Upper limit stops very long passwords being used to slow the hasher down
     password: str = Field(min_length=8, max_length=128)
     role: UserRole
+    # Learner accounts skip the school, so they are only for adults; nothing about age is stored
+    confirmed_adult: bool = False
 
     @field_validator("username", mode="before")
     @classmethod
@@ -31,6 +33,13 @@ class RegisterRequest(BaseModel):
         if isinstance(value, str):
             return value.strip()
         return value
+
+    @model_validator(mode="after")
+    def learners_are_adults(self) -> "RegisterRequest":
+        """Under-18s go through a school, where a teacher is part of the picture."""
+        if self.role == UserRole.LEARNER and not self.confirmed_adult:
+            raise ValueError("Learner accounts are for people aged 18 or over")
+        return self
 
 
 class LoginRequest(BaseModel):

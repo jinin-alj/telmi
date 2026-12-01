@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -11,12 +11,14 @@ import {
   validateUsername,
 } from '@/auth/validation';
 import { Button } from '@/components/button';
+import { Checkbox } from '@/components/checkbox';
 import { ErrorMessage } from '@/components/error-message';
 import { RolePicker } from '@/components/role-picker';
 import { Screen } from '@/components/screen';
 import { SlowRequestNotice } from '@/components/slow-request-notice';
 import { TextField } from '@/components/text-field';
 import { Wordmark } from '@/components/wordmark';
+import type { Texts } from '@/i18n/en';
 import { errorText } from '@/i18n/error-text';
 import { useTexts } from '@/i18n/language-context';
 import { colors, minimumTouchSize, spacing, textStyles } from '@/theme';
@@ -25,14 +27,28 @@ type FieldErrors = {
   username: string | null;
   displayName: string | null;
   password: string | null;
+  adult: string | null;
 };
 
-const NO_ERRORS: FieldErrors = { username: null, displayName: null, password: null };
+const NO_ERRORS: FieldErrors = { username: null, displayName: null, password: null, adult: null };
 
+/** Who will use the nickname; teachers see their own name, so they need no hint. */
+function nicknameHint(role: UserRole, texts: Texts['signUp']): string | undefined {
+  if (role === 'learner') {
+    return texts.ownNicknameHint;
+  }
+  return role === 'student' ? texts.nicknameHint : undefined;
+}
+
+/** Sign-up for a school (student or teacher), or with ?role=learner for studying on your own. */
 export default function SignUpScreen() {
   const { signUp } = useAuth();
   const texts = useTexts();
-  const [role, setRole] = useState<UserRole>('student');
+  const params = useLocalSearchParams<{ role?: string }>();
+  const forSelf = params.role === 'learner';
+  const [schoolRole, setSchoolRole] = useState<UserRole>('student');
+  const role: UserRole = forSelf ? 'learner' : schoolRole;
+  const [confirmedAdult, setConfirmedAdult] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -45,10 +61,11 @@ export default function SignUpScreen() {
       username: validateUsername(username, texts.validation),
       displayName: validateDisplayName(displayName, texts.validation),
       password: validatePassword(password, texts.validation),
+      adult: forSelf && !confirmedAdult ? texts.signUp.adultMissing : null,
     };
     setFieldErrors(errors);
     setFormError(null);
-    if (errors.username || errors.displayName || errors.password) {
+    if (errors.username || errors.displayName || errors.password || errors.adult) {
       return;
     }
 
@@ -59,6 +76,7 @@ export default function SignUpScreen() {
         display_name: displayName.trim(),
         password,
         role,
+        confirmed_adult: forSelf ? confirmedAdult : undefined,
       });
     } catch (error) {
       setFormError(errorText(error, texts, texts.signUp.failed));
@@ -72,11 +90,13 @@ export default function SignUpScreen() {
         <Wordmark size="large" mood="wave" />
       </View>
       <Text accessibilityRole="header" style={styles.title}>
-        {texts.signUp.title}
+        {forSelf ? texts.signUp.ownTitle : texts.signUp.title}
       </Text>
-      <Text style={styles.subtitle}>{texts.signUp.subtitle}</Text>
+      <Text style={styles.subtitle}>
+        {forSelf ? texts.signUp.ownSubtitle : texts.signUp.subtitle}
+      </Text>
 
-      <RolePicker value={role} onChange={setRole} />
+      {forSelf ? null : <RolePicker value={schoolRole} onChange={setSchoolRole} />}
       <TextField
         label={texts.signUp.username}
         hint={texts.signUp.usernameHint}
@@ -90,7 +110,7 @@ export default function SignUpScreen() {
       />
       <TextField
         label={texts.signUp.nickname}
-        hint={role === 'student' ? texts.signUp.nicknameHint : undefined}
+        hint={nicknameHint(role, texts.signUp)}
         error={fieldErrors.displayName}
         value={displayName}
         onChangeText={setDisplayName}
@@ -107,6 +127,14 @@ export default function SignUpScreen() {
         textContentType="newPassword"
         onSubmitEditing={handleSubmit}
       />
+      {forSelf ? (
+        <Checkbox
+          label={texts.signUp.adult}
+          checked={confirmedAdult}
+          onChange={setConfirmedAdult}
+          error={fieldErrors.adult}
+        />
+      ) : null}
 
       <ErrorMessage message={formError} style={styles.formError} />
 
@@ -115,6 +143,9 @@ export default function SignUpScreen() {
 
       <Link href="/sign-in" style={styles.link}>
         {texts.signUp.toSignIn}
+      </Link>
+      <Link href="/welcome" style={styles.link}>
+        {texts.signUp.toStart}
       </Link>
     </Screen>
   );
