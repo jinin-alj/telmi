@@ -23,7 +23,10 @@ export function appendMaterial(current: string, added: string): string {
 }
 
 /** One short message about what each upload did, or null when there's nothing to say. */
-export function describeUploads(outcomes: UploadOutcome[], texts: Texts['addUnit']): string | null {
+export function describeUploads(
+  outcomes: UploadOutcome[],
+  texts: Pick<Texts['addUnit'], 'added' | 'truncated'>,
+): string | null {
   const sentences: string[] = [];
   const readNames: string[] = [];
   for (const outcome of outcomes) {

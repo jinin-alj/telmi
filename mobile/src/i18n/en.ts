@@ -10,9 +10,22 @@ export const en = {
     signOut: 'Sign out',
     backToClasses: 'Back to my classes',
     backToClassesShort: '‹ My classes',
+    backToSubjects: 'Back to my subjects',
+    backToSubjectsShort: '‹ My subjects',
     reportProblem: 'Report a problem',
   },
   slowRequest: 'Waking up the server, this can take up to a minute.',
+  welcome: {
+    title: 'How will you use Telmi?',
+    ownTitle: "I'm studying on my own",
+    ownBody:
+      'Upload your notes or slides and explain them to Pip before your exams. No class or join code needed. For ages 18 and over.',
+    ownAction: 'Start studying on my own',
+    schoolTitle: "I'm with a school",
+    schoolBody: 'Join your class with a code from your teacher, or set up classes as a teacher.',
+    schoolAction: 'Continue with my school',
+    toSignIn: 'Already have an account? Sign in',
+  },
   signIn: {
     tagline: 'Explain it from memory. Your buddy is the one learning.',
     username: 'Username',
@@ -34,6 +47,13 @@ export const en = {
     failed: 'Sign-up failed. Please try again.',
     submit: 'Create account',
     toSignIn: 'Already have an account? Sign in',
+    toStart: 'Back to the start',
+    ownTitle: 'Create your study account',
+    ownSubtitle: 'For studying on your own. No email or real name needed.',
+    ownNicknameHint: 'This is what Pip will call you.',
+    adult: "I'm 18 or older",
+    adultMissing:
+      'Accounts for studying on your own are for people aged 18 or over. If you are younger, sign up through your school.',
   },
   roles: {
     label: 'Account type',
@@ -93,6 +113,7 @@ export const en = {
     showConversation: 'Show conversation',
     hideConversation: 'Hide conversation',
     checking: "Checking your explanation against your teacher's notes…",
+    checkingOwn: 'Checking your explanation against your notes…',
     finishFailed: 'Could not check your answer.',
   },
   settings: {
@@ -162,6 +183,22 @@ export const en = {
     languageNotSupported:
       "This device can't recognise that language. Try the other language or type instead.",
     other: "Voice isn't working right now. You can type instead.",
+  },
+  learnerHome: {
+    loading: 'Loading your subjects',
+    loadFailed: 'Could not load your subjects.',
+    empty: "Add a subject you're studying, then upload your notes or slides for it.",
+    noTopics: 'Add your notes for a topic, then explain it to Pip.',
+    addTopic: (subject: string) => `Add a topic to ${subject}`,
+    aiNotice:
+      'Pip and the checker are AI and can be wrong. Double-check anything that matters for your exam.',
+  },
+  createSubject: {
+    heading: 'Add a subject',
+    name: 'Subject',
+    nameHint: 'For example, Organic chemistry.',
+    submit: 'Add subject',
+    failed: 'Could not add the subject.',
   },
   teacherHome: {
     greeting: (name: string) => `Hi, ${name}`,
@@ -248,6 +285,13 @@ export const en = {
     added: (names: string) =>
       `Added the text from ${names}. Check it and delete anything students shouldn't be checked on.`,
     truncated: (name: string) => `${name} is very long, so only its first part was added.`,
+    ownHeading: 'Add a topic',
+    ownTitle: 'Topic',
+    ownMaterialHint: (count: number, max: number) =>
+      `Paste or upload your notes, slides or textbook pages. Pip and the checker use them to check your explanation. ${count} of ${max} characters.`,
+    ownAdded: (names: string) =>
+      `Added the text from ${names}. Check it and delete anything you don't need to know.`,
+    ownSaveFailed: 'Could not add the topic.',
   },
   reportProblem: {
     title: 'Report a problem',
@@ -295,6 +339,8 @@ export const en = {
     pip_busy: 'Pip is busy right now. Wait a minute, then try again.',
     pip_down: "Your buddy can't answer right now. Please try again.",
     drawing_unavailable: "Pip can't read your drawing right now. Try again, or type instead.",
+    daily_limit_reached:
+      "That's all your sessions for today. Come back tomorrow to keep practising.",
     invalid_input: "Something in that wasn't right. Check it and try again.",
     request_too_large: 'That is too big to send.',
     length_required: "That didn't send. Please try again.",

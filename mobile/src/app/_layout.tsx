@@ -19,7 +19,7 @@ wakeBackend();
 startErrorReporting();
 
 // Pages that are never worth coming back to after signing in
-const START_PAGES = ['/', '/sign-in', '/sign-up'];
+const START_PAGES = ['/', '/welcome', '/sign-in', '/sign-up'];
 
 function RootNavigator() {
   const { status, user } = useAuth();
@@ -27,7 +27,8 @@ function RootNavigator() {
   const { loaded: languageReady } = useLanguage();
   const ready = status !== 'loading' && fontsReady && languageReady;
   const signedIn = status === 'signedIn';
-  const isStudent = user?.role === 'student';
+  // Learners explain their own material, so they open sessions just like students
+  const canStudy = user?.role === 'student' || user?.role === 'learner';
   const isTeacher = user?.role === 'teacher';
   // The page the app was opened on, e.g. a bookmarked class, so signing in goes back there
   const pathname = usePathname();
@@ -50,11 +51,11 @@ function RootNavigator() {
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+      <Stack.Protected guard={signedIn} redirectTo="/welcome">
         <Stack.Screen name="index" />
         <Stack.Screen name="report-problem" />
         {/* The API enforces these roles too; the guards just keep people off screens they can't use */}
-        <Stack.Protected guard={isStudent} redirectTo="/">
+        <Stack.Protected guard={canStudy} redirectTo="/">
           <Stack.Screen name="session/[sessionId]" />
         </Stack.Protected>
         <Stack.Protected guard={isTeacher} redirectTo="/">
@@ -62,6 +63,7 @@ function RootNavigator() {
         </Stack.Protected>
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo={pageAfterSignIn}>
+        <Stack.Screen name="welcome" />
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="sign-up" />
       </Stack.Protected>

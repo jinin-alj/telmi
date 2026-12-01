@@ -20,7 +20,7 @@ from app.schemas.dashboard import (
     UnitProgress,
     UnitSummary,
 )
-from app.services.classrooms import get_classroom_for_member, list_classrooms
+from app.services.classrooms import get_classroom_for_owner, list_classrooms
 
 # Enough to show a pattern without turning the dashboard into a transcript dump
 MAX_EXAMPLES = 3
@@ -227,7 +227,7 @@ def build_classroom_dashboard(
     db: Session, teacher: User, classroom_id: uuid.UUID, settings: Settings
 ) -> ClassroomDashboard:
     """The teacher's view of a class they own."""
-    classroom = get_classroom_for_member(db, teacher, classroom_id)
+    classroom = get_classroom_for_owner(db, teacher, classroom_id)
     units = list(
         db.scalars(select(Unit).where(Unit.classroom_id == classroom.id).order_by(Unit.created_at))
     )

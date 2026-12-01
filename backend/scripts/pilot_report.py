@@ -34,6 +34,7 @@ class PilotReport(BaseModel):
     days: int
     new_students: int
     new_teachers: int
+    new_learners: int
     classes_with_activity: int
     sessions_started: int
     sessions_finished: int
@@ -115,6 +116,7 @@ def collect_report(db: Session, days: int) -> PilotReport:
         days=days,
         new_students=count_new_accounts(db, UserRole.STUDENT, since),
         new_teachers=count_new_accounts(db, UserRole.TEACHER, since),
+        new_learners=count_new_accounts(db, UserRole.LEARNER, since),
         classes_with_activity=db.scalar(active_classes) or 0,
         sessions_started=db.scalar(started) or 0,
         sessions_finished=db.scalar(finished) or 0,
@@ -132,7 +134,8 @@ def format_report(report: PilotReport) -> str:
     modes = report.turns_by_mode
     lines = [
         f"Last {report.days} days of the Telmi pilot",
-        f"New accounts: {report.new_students} students, {report.new_teachers} teachers",
+        f"New accounts: {report.new_students} students, {report.new_teachers} teachers, "
+        f"{report.new_learners} learners on their own",
         f"Classes with sessions: {report.classes_with_activity}",
         f"Sessions: {report.sessions_started} started, {report.sessions_finished} finished, "
         f"{report.sessions_left_open} left open",

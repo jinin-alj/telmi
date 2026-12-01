@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -16,11 +16,11 @@ from app.ai.checker import (
 )
 from app.ai.drawing import read_drawing
 from app.config import Settings
-from app.models import SessionStatus, SessionTurn, Speaker, StudySession, Unit, User
+from app.models import SessionStatus, SessionTurn, Speaker, StudySession, Unit, User, UserRole
 from app.models.common import as_utc
 from app.schemas.study_sessions import TURN_MAX_CHARACTERS, DrawingRequest
 from app.services.classrooms import get_unit_for_student
-from app.services.errors import ConflictError, NotFoundError
+from app.services.errors import ConflictError, LimitReachedError, NotFoundError
 
 
 def session_ends_at(study_session: StudySession, settings: Settings) -> datetime:
@@ -48,11 +48,33 @@ def count_student_turns(turns: list[SessionTurn]) -> int:
     return count
 
 
+# A rolling day, so the limit works the same in every time zone
+LEARNER_LIMIT_WINDOW = timedelta(hours=24)
+
+
+def count_recent_sessions(db: Session, student: User) -> int:
+    """How many sessions this person started in the last day."""
+    since = datetime.now(UTC) - LEARNER_LIMIT_WINDOW
+    query = select(func.count(StudySession.id)).where(
+        StudySession.student_id == student.id, StudySession.started_at >= since
+    )
+    return db.scalar(query) or 0
+
+
+def check_daily_limit(db: Session, settings: Settings, student: User) -> None:
+    """Stop a learner once they've used their sessions for the day; school students have none."""
+    if student.role != UserRole.LEARNER:
+        return
+    if count_recent_sessions(db, student) >= settings.learner_daily_sessions:
+        raise LimitReachedError("daily_limit_reached", "No sessions left for today")
+
+
 def start_session(
-    db: Session, student: User, unit_id: uuid.UUID, language: SessionLanguage
+    db: Session, settings: Settings, student: User, unit_id: uuid.UUID, language: SessionLanguage
 ) -> StudySession:
     """Open a session with the buddy's fixed greeting, so it starts with no model wait."""
     unit = get_unit_for_student(db, student, unit_id)
+    check_daily_limit(db, settings, student)
     study_session = StudySession(student_id=student.id, unit_id=unit.id)
     db.add(study_session)
     db.flush()

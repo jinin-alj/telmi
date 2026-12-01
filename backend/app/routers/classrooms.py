@@ -3,7 +3,7 @@ import uuid
 from fastapi import APIRouter, UploadFile, status
 
 from app.api_errors import api_error_for
-from app.dependencies import CurrentUser, DbSession, StudentUser, TeacherUser
+from app.dependencies import AuthorUser, CurrentUser, DbSession, StudentUser
 from app.models import Classroom
 from app.schemas.classrooms import (
     ClassroomCreate,
@@ -29,11 +29,11 @@ def to_public_list(classroom_list: list[Classroom]) -> list[ClassroomPublic]:
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_classroom(
-    request: ClassroomCreate, db: DbSession, teacher: TeacherUser
+    request: ClassroomCreate, db: DbSession, author: AuthorUser
 ) -> ClassroomPublic:
-    """Create a class and get a join code to share with students."""
+    """Create a class and get a join code to share, or a learner's own private subject."""
     try:
-        classroom = classrooms.create_classroom(db, teacher, request)
+        classroom = classrooms.create_classroom(db, author, request)
     except ConflictError as error:
         raise api_error_for(status.HTTP_409_CONFLICT, error) from error
     return ClassroomPublic.model_validate(classroom)
@@ -59,11 +59,11 @@ def join_classroom(
 
 @router.post("/{classroom_id}/units", status_code=status.HTTP_201_CREATED)
 def add_unit(
-    classroom_id: uuid.UUID, request: UnitCreate, db: DbSession, teacher: TeacherUser
+    classroom_id: uuid.UUID, request: UnitCreate, db: DbSession, author: AuthorUser
 ) -> UnitPublic:
     """Add a topic with the material students will be checked against."""
     try:
-        unit = classrooms.add_unit(db, teacher, classroom_id, request)
+        unit = classrooms.add_unit(db, author, classroom_id, request)
     except NotFoundError as error:
         raise api_error_for(status.HTTP_404_NOT_FOUND, error) from error
     return UnitPublic.model_validate(unit)
@@ -71,11 +71,11 @@ def add_unit(
 
 @router.post("/{classroom_id}/material-text")
 def read_material_file(
-    classroom_id: uuid.UUID, file: UploadFile, db: DbSession, teacher: TeacherUser
+    classroom_id: uuid.UUID, file: UploadFile, db: DbSession, author: AuthorUser
 ) -> MaterialText:
-    """Read the text from a teacher's file; nothing is saved until they add the unit."""
+    """Read the text from an uploaded file; nothing is saved until they add the unit."""
     try:
-        classrooms.get_classroom_for_member(db, teacher, classroom_id)
+        classrooms.get_classroom_for_owner(db, author, classroom_id)
     except NotFoundError as error:
         raise api_error_for(status.HTTP_404_NOT_FOUND, error) from error
 

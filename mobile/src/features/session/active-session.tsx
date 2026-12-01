@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { finishSession, sendTurn } from '@/api/study';
 import type { InputMode, StudySession } from '@/api/types';
+import { useIsLearner } from '@/auth/auth-context';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Columns } from '@/components/columns';
@@ -46,6 +47,7 @@ export function ActiveSession({
 }: ActiveSessionProps) {
   const isWide = useIsWide();
   const texts = useTexts();
+  const isLearner = useIsLearner();
   const [now, setNow] = useState(Date.now);
   const [showConversation, setShowConversation] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -95,7 +97,9 @@ export function ActiveSession({
       <View style={styles.checking} accessibilityLiveRegion="polite">
         <AnimatedPip state="thinking" size={120} />
         <ActivityIndicator size="large" color={colors.link} />
-        <Text style={styles.checkingText}>{texts.session.checking}</Text>
+        <Text style={styles.checkingText}>
+          {isLearner ? texts.session.checkingOwn : texts.session.checking}
+        </Text>
       </View>
     );
   }

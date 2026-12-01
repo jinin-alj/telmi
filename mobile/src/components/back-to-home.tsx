@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { useIsLearner } from '@/auth/auth-context';
 import { useTexts } from '@/i18n/language-context';
 import { colors, minimumTouchSize, textStyles } from '@/theme';
 
@@ -14,18 +15,21 @@ export function goHome() {
   }
 }
 
-/** "‹ My classes" link back to the home screen. */
+/** "‹ My classes" link back to the home screen; learners have subjects instead. */
 export function BackToHome() {
   const texts = useTexts();
+  const isLearner = useIsLearner();
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={texts.nav.backToClasses}
+      accessibilityLabel={isLearner ? texts.nav.backToSubjects : texts.nav.backToClasses}
       onPress={goHome}
       style={styles.back}
     >
-      <Text style={styles.label}>{texts.nav.backToClassesShort}</Text>
+      <Text style={styles.label}>
+        {isLearner ? texts.nav.backToSubjectsShort : texts.nav.backToClassesShort}
+      </Text>
     </Pressable>
   );
 }

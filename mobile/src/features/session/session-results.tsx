@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { answerApplicationQuestion, startSession } from '@/api/study';
 import type { StudySession } from '@/api/types';
+import { useIsLearner } from '@/auth/auth-context';
 import { goHome } from '@/components/back-to-home';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -28,6 +29,7 @@ type SessionResultsProps = {
 export function SessionResults({ session, language, onSessionChange }: SessionResultsProps) {
   const isWide = useIsWide();
   const texts = useTexts();
+  const isLearner = useIsLearner();
   const { language: appLanguage } = useLanguage();
   const [restarting, setRestarting] = useState(false);
   const [restartError, setRestartError] = useState<string | null>(null);
@@ -138,7 +140,11 @@ export function SessionResults({ session, language, onSessionChange }: SessionRe
       <ErrorMessage message={restartError} style={styles.error} />
       <View style={styles.actions}>
         <Button label={texts.results.again} onPress={handleTryAgain} loading={restarting} />
-        <Button label={texts.results.back} variant="secondary" onPress={goHome} />
+        <Button
+          label={isLearner ? texts.nav.backToSubjects : texts.results.back}
+          variant="secondary"
+          onPress={goHome}
+        />
       </View>
     </Card>
   );

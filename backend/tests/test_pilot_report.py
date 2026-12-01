@@ -10,8 +10,9 @@ from tests.helpers import checker_reply, enrolled_student_with_unit, finish_sess
 
 
 def pilot_week(client: TestClient, fake_chat_model: FakeChatModel) -> None:
-    """One teacher and student: a finished session with a spoken and a drawn turn, and a report."""
+    """A teacher, a student and a learner: a finished session with a spoken and a drawn turn."""
     student, unit_id = enrolled_student_with_unit(client)
+    sign_up_as(client, "uni_maria", "learner")
     session = client.post("/sessions", json={"unit_id": unit_id}, headers=student).json()
     for text, mode in [("Plants make glucose.", "talk"), ("CO2 + H2O", "draw")]:
         fake_chat_model.queue_reply("Why?")
@@ -38,6 +39,7 @@ def test_counts_this_weeks_pilot_activity(
 
     assert report.new_students == 1
     assert report.new_teachers == 1
+    assert report.new_learners == 1
     assert report.classes_with_activity == 1
     assert report.sessions_started == 2
     assert report.sessions_finished == 1

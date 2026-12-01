@@ -68,7 +68,7 @@ export default function SignInScreen() {
       <Button label={texts.signIn.submit} onPress={handleSubmit} loading={submitting} />
       <SlowRequestNotice waiting={submitting} />
 
-      <Link href="/sign-up" style={styles.link}>
+      <Link href="/welcome" style={styles.link}>
         {texts.signIn.toSignUp}
       </Link>
     </Screen>

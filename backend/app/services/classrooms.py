@@ -23,17 +23,25 @@ def generate_join_code() -> str:
     return "".join(characters)
 
 
-def create_classroom(db: Session, teacher: User, request: ClassroomCreate) -> Classroom:
-    """Create a class with a unique join code."""
+def create_classroom(db: Session, author: User, request: ClassroomCreate) -> Classroom:
+    """Create a class with a unique join code.
+
+    A learner's class is their own private subject: they own it, to add material, and are its
+    only member, to explain it. Its join code can't be used to join, and the app hides it.
+    """
     for _attempt in range(MAX_CODE_ATTEMPTS):
         classroom = Classroom(
-            teacher_id=teacher.id,
+            teacher_id=author.id,
             name=request.name,
             subject=request.subject,
             join_code=generate_join_code(),
         )
         db.add(classroom)
         try:
+            # Gives the class its id for the enrolment; a clashing join code fails here too
+            db.flush()
+            if author.role == UserRole.LEARNER:
+                db.add(Enrollment(classroom_id=classroom.id, student_id=author.id))
             db.commit()
         except IntegrityError:
             # Another class already has this code, so roll back and draw again
@@ -46,7 +54,13 @@ def create_classroom(db: Session, teacher: User, request: ClassroomCreate) -> Cl
 
 def join_classroom(db: Session, student: User, join_code: str) -> Classroom:
     """Add the student to the class with this code; joining twice is harmless."""
-    classroom = db.scalar(select(Classroom).where(Classroom.join_code == join_code))
+    # Only teachers' classes can be joined; a learner's subject is theirs alone
+    query = (
+        select(Classroom)
+        .join(User, User.id == Classroom.teacher_id)
+        .where(Classroom.join_code == join_code, User.role == UserRole.TEACHER)
+    )
+    classroom = db.scalar(query)
     if classroom is None:
         raise NotFoundError("unknown_join_code", "No class has that code")
 
@@ -71,7 +85,7 @@ def is_enrolled(db: Session, student_id: uuid.UUID, classroom_id: uuid.UUID) -> 
 
 
 def list_classrooms(db: Session, user: User) -> list[Classroom]:
-    """Teachers see the classes they own; students see the classes they joined."""
+    """Teachers see the classes they own; students and learners see the classes they're in."""
     if user.role == UserRole.TEACHER:
         query = select(Classroom).where(Classroom.teacher_id == user.id)
     else:
@@ -83,22 +97,28 @@ def list_classrooms(db: Session, user: User) -> list[Classroom]:
     return list(db.scalars(query.order_by(Classroom.created_at)))
 
 
+def get_classroom_for_owner(db: Session, user: User, classroom_id: uuid.UUID) -> Classroom:
+    """Fetch a class the user created; anyone else gets 'not found'."""
+    classroom = db.get(Classroom, classroom_id)
+    if classroom is None or classroom.teacher_id != user.id:
+        raise NotFoundError("class_not_found", "Class not found")
+    return classroom
+
+
 def get_classroom_for_member(db: Session, user: User, classroom_id: uuid.UUID) -> Classroom:
-    """Fetch a class the user owns or has joined; anyone else gets 'not found'."""
+    """Fetch a class the user created or is in; anyone else gets 'not found'."""
     classroom = db.get(Classroom, classroom_id)
     if classroom is None:
         raise NotFoundError("class_not_found", "Class not found")
 
-    if user.role == UserRole.TEACHER and classroom.teacher_id == user.id:
-        return classroom
-    if user.role == UserRole.STUDENT and is_enrolled(db, user.id, classroom.id):
+    if classroom.teacher_id == user.id or is_enrolled(db, user.id, classroom.id):
         return classroom
     raise NotFoundError("class_not_found", "Class not found")
 
 
-def add_unit(db: Session, teacher: User, classroom_id: uuid.UUID, request: UnitCreate) -> Unit:
-    """Add a unit to a class the teacher owns."""
-    classroom = get_classroom_for_member(db, teacher, classroom_id)
+def add_unit(db: Session, author: User, classroom_id: uuid.UUID, request: UnitCreate) -> Unit:
+    """Add a unit to a class the teacher or learner created."""
+    classroom = get_classroom_for_owner(db, author, classroom_id)
     unit = Unit(classroom_id=classroom.id, title=request.title, material=request.material)
     db.add(unit)
     db.commit()

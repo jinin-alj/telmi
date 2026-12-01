@@ -13,7 +13,7 @@ from app.dependencies import (
     BuddyModel,
     CheckerModel,
     DbSession,
-    StudentUser,
+    StudyingUser,
     VisionModel,
 )
 from app.models import StudySession, User
@@ -28,7 +28,7 @@ from app.schemas.study_sessions import (
     TurnPublic,
 )
 from app.services import study_sessions
-from app.services.errors import ConflictError, ErrorCode, NotFoundError
+from app.services.errors import ConflictError, ErrorCode, LimitReachedError, NotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -101,13 +101,17 @@ BUDDY_DOWN_MESSAGE = "Your buddy can't answer right now. Please try again."
 
 @router.post("", status_code=status.HTTP_201_CREATED)
 def start_session(
-    request: StartSessionRequest, db: DbSession, settings: AppSettings, student: StudentUser
+    request: StartSessionRequest, db: DbSession, settings: AppSettings, student: StudyingUser
 ) -> SessionDetail:
     """Start explaining a unit to the buddy."""
     try:
-        study_session = study_sessions.start_session(db, student, request.unit_id, request.language)
+        study_session = study_sessions.start_session(
+            db, settings, student, request.unit_id, request.language
+        )
     except NotFoundError as error:
         raise api_error_for(status.HTTP_404_NOT_FOUND, error) from error
+    except LimitReachedError as error:
+        raise api_error_for(status.HTTP_429_TOO_MANY_REQUESTS, error) from error
     return build_session_detail(db, study_session, settings)
 
 
@@ -117,7 +121,7 @@ def read_session(
     db: DbSession,
     settings: AppSettings,
     chat_model: CheckerModel,
-    student: StudentUser,
+    student: StudyingUser,
 ) -> SessionDetail:
     """The conversation and, once finished, the feedback."""
     study_session = load_own_session(db, student, session_id)
@@ -137,7 +141,7 @@ def change_session_language(
     request: SessionLanguageRequest,
     db: DbSession,
     settings: AppSettings,
-    student: StudentUser,
+    student: StudyingUser,
 ) -> SessionDetail:
     """Greet again in the language the student switched to, if they haven't answered yet."""
     study_session = load_own_session(db, student, session_id)
@@ -152,7 +156,7 @@ def add_turn(
     db: DbSession,
     settings: AppSettings,
     chat_model: BuddyModel,
-    student: StudentUser,
+    student: StudyingUser,
 ) -> SessionDetail:
     """Send what the student said and get the buddy's reply."""
     study_session = load_own_session(db, student, session_id)
@@ -174,7 +178,7 @@ def finish_session(
     db: DbSession,
     settings: AppSettings,
     chat_model: CheckerModel,
-    student: StudentUser,
+    student: StudyingUser,
 ) -> SessionDetail:
     """End the session and get the gap map, application question and next step."""
     study_session = load_own_session(db, student, session_id)
@@ -195,7 +199,7 @@ def answer_application_question(
     db: DbSession,
     settings: AppSettings,
     chat_model: CheckerModel,
-    student: StudentUser,
+    student: StudyingUser,
 ) -> SessionDetail:
     """Answer the exam-style question from the feedback and get it graded."""
     study_session = load_own_session(db, student, session_id)
@@ -216,7 +220,7 @@ def read_drawing(
     db: DbSession,
     settings: AppSettings,
     chat_model: VisionModel,
-    student: StudentUser,
+    student: StudyingUser,
 ) -> DrawingText:
     """Copy out what the student wrote on the scratchpad, for them to check before sending."""
     study_session = load_own_session(db, student, session_id)

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { sendFeedback } from '@/api/feedback';
+import { useIsLearner } from '@/auth/auth-context';
 import { BackToHome, goHome } from '@/components/back-to-home';
 import { Button } from '@/components/button';
 import { ErrorMessage } from '@/components/error-message';
@@ -20,6 +21,7 @@ const MAX_CHARACTERS = 1000;
 export default function ReportProblemScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const texts = useTexts();
+  const isLearner = useIsLearner();
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -56,7 +58,10 @@ export default function ReportProblemScreen() {
           {texts.reportProblem.thanks}
         </Text>
         <Text style={styles.body}>{texts.reportProblem.thanksBody}</Text>
-        <Button label={texts.reportProblem.back} onPress={goHome} />
+        <Button
+          label={isLearner ? texts.nav.backToSubjects : texts.reportProblem.back}
+          onPress={goHome}
+        />
       </Screen>
     );
   }

@@ -14,10 +14,12 @@ class UserRole(StrEnum):
 
     STUDENT = "student"
     TEACHER = "teacher"
+    # Someone 18 or over studying on their own: they add their own material and explain it
+    LEARNER = "learner"
 
 
 class User(Base):
-    """A student or teacher account. Stores no email or real name to keep data on minors minimal."""
+    """An account of any role. Stores no email or real name to keep data on minors minimal."""
 
     __tablename__ = "users"
 

@@ -20,6 +20,11 @@ export function createClassroom(name: string, subject: string): Promise<Classroo
   return apiClient.request<Classroom>('POST', '/classrooms', { body: { name, subject } });
 }
 
+/** A learner's own subject; it has a single name, so that is both its name and its subject. */
+export function createSubject(subject: string): Promise<Classroom> {
+  return createClassroom(subject, subject);
+}
+
 /** Add a unit with the material students are checked against. */
 export function addUnit(classroomId: string, title: string, material: string): Promise<Unit> {
   return apiClient.request<Unit>('POST', `/classrooms/${encodeURIComponent(classroomId)}/units`, {

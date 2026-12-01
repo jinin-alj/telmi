@@ -31,6 +31,7 @@ export const SERVER_ERROR_CODES = [
   'pip_busy',
   'pip_down',
   'drawing_unavailable',
+  'daily_limit_reached',
   'invalid_input',
   'request_too_large',
   'length_required',

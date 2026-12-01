@@ -10,9 +10,22 @@ export const es: Texts = {
     signOut: 'Cerrar sesión',
     backToClasses: 'Volver a mis clases',
     backToClassesShort: '‹ Mis clases',
+    backToSubjects: 'Volver a mis asignaturas',
+    backToSubjectsShort: '‹ Mis asignaturas',
     reportProblem: 'Informar de un problema',
   },
   slowRequest: 'Despertando el servidor, puede tardar hasta un minuto.',
+  welcome: {
+    title: '¿Cómo vas a usar Telmi?',
+    ownTitle: 'Estudio por mi cuenta',
+    ownBody:
+      'Sube tus apuntes o diapositivas y explícaselos a Pip antes de tus exámenes. Sin clase ni código. Para mayores de 18 años.',
+    ownAction: 'Empezar a estudiar por mi cuenta',
+    schoolTitle: 'Voy con mi centro educativo',
+    schoolBody: 'Únete a tu clase con el código de tu docente, o crea clases como docente.',
+    schoolAction: 'Continuar con mi centro',
+    toSignIn: '¿Ya tienes cuenta? Inicia sesión',
+  },
   signIn: {
     tagline: 'Explícalo de memoria. Tu compañero es quien aprende.',
     username: 'Nombre de usuario',
@@ -34,6 +47,13 @@ export const es: Texts = {
     failed: 'No se ha podido crear la cuenta. Inténtalo de nuevo.',
     submit: 'Crear cuenta',
     toSignIn: '¿Ya tienes cuenta? Inicia sesión',
+    toStart: 'Volver al inicio',
+    ownTitle: 'Crea tu cuenta de estudio',
+    ownSubtitle: 'Para estudiar por tu cuenta. No hace falta correo ni tu nombre real.',
+    ownNicknameHint: 'Así te llamará Pip.',
+    adult: 'Tengo 18 años o más',
+    adultMissing:
+      'Las cuentas para estudiar por tu cuenta son para mayores de 18 años. Si eres menor, regístrate a través de tu centro.',
   },
   roles: {
     label: 'Tipo de cuenta',
@@ -95,6 +115,7 @@ export const es: Texts = {
     showConversation: 'Mostrar la conversación',
     hideConversation: 'Ocultar la conversación',
     checking: 'Comparando tu explicación con los apuntes de tu docente…',
+    checkingOwn: 'Comparando tu explicación con tus apuntes…',
     finishFailed: 'No se ha podido revisar tu explicación.',
   },
   settings: {
@@ -165,6 +186,22 @@ export const es: Texts = {
     languageNotSupported:
       'Este dispositivo no reconoce ese idioma. Prueba con el otro idioma o escribe tu respuesta.',
     other: 'La voz no funciona ahora mismo. Puedes escribir tu respuesta.',
+  },
+  learnerHome: {
+    loading: 'Cargando tus asignaturas',
+    loadFailed: 'No se han podido cargar tus asignaturas.',
+    empty: 'Añade una asignatura que estés estudiando y sube tus apuntes o diapositivas.',
+    noTopics: 'Añade tus apuntes de un tema y luego explícaselo a Pip.',
+    addTopic: (subject: string) => `Añadir un tema a ${subject}`,
+    aiNotice:
+      'Pip y el corrector son IA y pueden equivocarse. Comprueba todo lo que importe para tu examen.',
+  },
+  createSubject: {
+    heading: 'Añade una asignatura',
+    name: 'Asignatura',
+    nameHint: 'Por ejemplo, Química orgánica.',
+    submit: 'Añadir asignatura',
+    failed: 'No se ha podido añadir la asignatura.',
   },
   teacherHome: {
     greeting: (name: string) => `Hola, ${name}`,
@@ -254,6 +291,13 @@ export const es: Texts = {
       `Se ha añadido el texto de ${names}. Revísalo y borra lo que no deba entrar en la revisión.`,
     truncated: (name: string) =>
       `${name} es muy largo, así que solo se ha añadido la primera parte.`,
+    ownHeading: 'Añade un tema',
+    ownTitle: 'Tema',
+    ownMaterialHint: (count: number, max: number) =>
+      `Pega o sube tus apuntes, diapositivas o páginas del libro. Pip y el corrector los usan para revisar tu explicación. ${count} de ${max} caracteres.`,
+    ownAdded: (names: string) =>
+      `Se ha añadido el texto de ${names}. Revísalo y borra lo que no necesites saber.`,
+    ownSaveFailed: 'No se ha podido añadir el tema.',
   },
   reportProblem: {
     title: 'Informar de un problema',
@@ -304,6 +348,8 @@ export const es: Texts = {
     pip_down: 'Tu compañero no puede responder ahora mismo. Inténtalo de nuevo.',
     drawing_unavailable:
       'Pip no puede leer tu dibujo ahora mismo. Vuelve a intentarlo o escribe tu respuesta.',
+    daily_limit_reached:
+      'Ya has hecho todas tus sesiones de hoy. Vuelve mañana para seguir practicando.',
     invalid_input: 'Algo no está bien. Revísalo y vuelve a intentarlo.',
     request_too_large: 'Es demasiado grande para enviarlo.',
     length_required: 'No se ha enviado. Inténtalo de nuevo.',
